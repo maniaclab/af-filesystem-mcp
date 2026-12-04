@@ -45,6 +45,7 @@ repos:
         args: []
         additional_dependencies:
           - pytest
+          - types-PyYAML
           - mcp==2.2.0
           - af-credentials==0.4.0
 

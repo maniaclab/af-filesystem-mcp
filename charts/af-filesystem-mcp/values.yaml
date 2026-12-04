@@ -119,8 +119,10 @@ extraEnv: []
 
 ingress:
   # Disabled by default, like ami-mcp's chart: the sole intended caller is
-  # the broker aggregator, reached over the in-cluster Service, and the
-  # platform's NetworkPolicy admits nothing else anyway.
+  # the broker aggregator, reached over the in-cluster Service, and this
+  # chart's own NetworkPolicy (networkPolicy below) admits only the broker.
+  # Enabling an ingress while that policy is enabled does not open the MCP
+  # port to the ingress controller.
   enabled: false
   className: nginx
   host: ""
@@ -129,6 +131,30 @@ ingress:
   tls:
     enabled: true
     secretName: ""
+
+# -- NetworkPolicy admitting only the af-mcp-platform broker to the MCP port.
+# Enabled by default: this backend runs each request as whatever uid the
+# presented identity token names, so the broker's authorization check holds
+# only if nothing but the broker can reach it (af-mcp-platform's MCP design
+# rule Z4). af-mcp-platform's own chart renders policies only for its broker
+# and portal pods; it does not select this backend. Egress is limited to DNS,
+# the broker's JWKS port, and 443 (the pixi-install init container fetches
+# from conda-forge at every pod start).
+networkPolicy:
+  enabled: true
+  broker:
+    # Label selector for the broker pods, used as the ingress source and the
+    # JWKS egress destination.
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: af-mcp-platform
+        app.kubernetes.io/component: broker
+    # Namespace selector for the broker pods. Empty = this release's
+    # namespace; set it (e.g. matchLabels: {kubernetes.io/metadata.name: mcp})
+    # when the broker runs in another namespace.
+    namespaceSelector: {}
+    # The broker's HTTP port, which serves /.well-known/jwks.json.
+    jwksPort: 8080
 
 service:
   type: ClusterIP
