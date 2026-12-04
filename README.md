@@ -1,4 +1,4 @@
-# af-filesystem-mcp v0.3.0
+# af-filesystem-mcp v0.3.1
 
 <!-- --8<-- [start:intro] -->
 
