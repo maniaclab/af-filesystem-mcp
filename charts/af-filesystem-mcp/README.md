@@ -17,6 +17,26 @@ full set of configurable settings.
   NFS export / mount mechanism each needs, and maniaclab/af-mcp-platform#188 for
   the platform-wiring checklist.
 
+## NetworkPolicy
+
+The chart ships a NetworkPolicy, enabled by default (`networkPolicy.enabled`),
+that admits only the af-mcp-platform broker pods to the MCP port
+(`server.port`). This backend runs each request as whatever uid the presented
+identity token names, so the broker's authorization check holds only if nothing
+else can reach it. Egress is limited to DNS, the broker's JWKS port
+(`networkPolicy.broker.jwksPort`, default 8080), and 443 for the pixi-install
+init container.
+
+- `networkPolicy.broker.podSelector`: label selector for the broker pods
+  (default `app.kubernetes.io/name: af-mcp-platform`,
+  `app.kubernetes.io/component: broker`).
+- `networkPolicy.broker.namespaceSelector`: empty selects this release's
+  namespace; set it when the broker runs in another namespace, e.g.
+  `matchLabels: {kubernetes.io/metadata.name: mcp}`.
+
+The broker's own egress policy must also allow this backend's port; that is
+configured in the af-mcp-platform chart.
+
 ## Install
 
 ```bash

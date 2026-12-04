@@ -43,6 +43,9 @@ pytest = ">=9"
 pytest-cov = ">=3"
 pytest-asyncio = ">=0.24"
 httpx = "*"
+# tests/test_chart.py renders the Helm chart and parses the output
+pyyaml = "*"
+kubernetes-helm = "*"
 
 [feature.test.tasks]
 test = { cmd = "pytest -m 'not slow'", description = "Run quick tests (skip slow)" }

@@ -1,0 +1,51 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- /*
+The broker is the only peer this pod talks to or hears from: it calls the MCP
+port with per-user identity tokens, and serves the JWKS those tokens are
+verified against. The same peer definition is used on both sides.
+*/}}
+{{- $broker := dict "podSelector" .Values.networkPolicy.broker.podSelector }}
+{{- with .Values.networkPolicy.broker.namespaceSelector }}
+{{- $_ := set $broker "namespaceSelector" . }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "af-filesystem-mcp.fullname" . }}
+  labels:
+    {{- include "af-filesystem-mcp.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "af-filesystem-mcp.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only the broker may reach the MCP port: this backend runs each request
+    # as the uid the presented token names, so the broker's authorization
+    # check holds only if every request comes through the broker.
+    - from:
+        - {{ toYaml $broker | nindent 10 | trim }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.server.port }}
+  egress:
+    # DNS.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The broker's JWKS endpoint, for verifying broker-issued identity tokens.
+    - to:
+        - {{ toYaml $broker | nindent 10 | trim }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.networkPolicy.broker.jwksPort }}
+    # HTTPS anywhere: the pixi-install init container fetches
+    # af-filesystem-mcp from conda-forge at every pod start.
+    - ports:
+        - protocol: TCP
+          port: 443
+{{- end }}
