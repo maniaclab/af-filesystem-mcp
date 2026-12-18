@@ -125,6 +125,24 @@ class TestFsList:
         assert "no such" in output.lower()
         assert result.is_error is True
 
+    async def test_missing_data_area_names_the_root(
+        self,
+        fs_list: Callable[..., Awaitable[CallToolResult]],
+        mock_ctx: MagicMock,
+        fs_roots: tuple[Path, Path],
+        tool_text: Callable[[CallToolResult], str],
+    ) -> None:
+        _, data_root = fs_roots
+        (data_root / "alice").rmdir()
+
+        result = await fs_list(root="data", path="", ctx=mock_ctx)
+        output = tool_text(result)
+
+        assert str(data_root / "alice") in output
+        assert "does not exist" in output
+        assert "''" not in output
+        assert result.is_error is True
+
     async def test_cannot_see_another_users_home(
         self,
         fs_list: Callable[..., Awaitable[CallToolResult]],

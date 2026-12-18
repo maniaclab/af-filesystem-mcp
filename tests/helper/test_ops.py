@@ -12,6 +12,7 @@ symlink policies).
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -90,6 +91,13 @@ class TestListDir:
     def test_raises_file_not_found_for_missing_directory(self, root: Path) -> None:
         with pytest.raises(FileNotFoundError):
             ops.list_dir(root, "nope")
+
+    def test_names_the_root_when_the_root_itself_is_missing(
+        self, tmp_path: Path
+    ) -> None:
+        missing_root = tmp_path / "no-data-area"
+        with pytest.raises(FileNotFoundError, match=re.escape(str(missing_root))):
+            ops.list_dir(missing_root, "")
 
     def test_raises_not_a_directory_for_a_file(self, root: Path) -> None:
         (root / "f.txt").write_text("x")

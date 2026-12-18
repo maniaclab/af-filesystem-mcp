@@ -139,6 +139,11 @@ def list_dir(
     resolved = resolve_confined(root, relative)
 
     if not resolved.exists():
+        # An empty relative path names the root itself; reporting it as ''
+        # hides that the caller's home or data area is what is missing.
+        if not relative:
+            msg = f"your root directory {root} does not exist"
+            raise FileNotFoundError(msg)
         msg = f"no such directory: {relative!r}"
         raise FileNotFoundError(msg)
     if not resolved.is_dir():
